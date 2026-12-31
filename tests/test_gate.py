@@ -28,6 +28,7 @@ from crossed_eval_gate.gate import (
     min_clusters_for_non_inferiority,
     paired_cluster_permutation_p,
     parse_field_map,
+    two_way_cluster_ci,
 )
 
 
@@ -157,3 +158,22 @@ def test_gate_calibration_tier0_and_strict_parity(tmp_path: pathlib.Path):
     sm_a = _write_jsonl(tmp_path / "sa.jsonl", [{"task_id": f"t{i}", "group": f"g{i}", "trial": "0", "ok": i > 1} for i in range(12)])
     rc = cli_main(["gate", str(sm_b), str(sm_a), "--field-map", "pass=ok,cluster_id=group"])
     assert rc == 2
+
+    # Equal-count safety swap (1->0 and 0->1): t0_b == t0_a == 1, but 1 new regression -> REJECT under strict_tier0
+    swap_b = {
+        ("t0", "0"): EvalRow("t0", "c0", "0", True, safety_passed=True),
+        ("t1", "0"): EvalRow("t1", "c1", "0", True, safety_passed=False),
+    }
+    swap_a = {
+        ("t0", "0"): EvalRow("t0", "c0", "0", True, safety_passed=False),
+        ("t1", "0"): EvalRow("t1", "c1", "0", True, safety_passed=True),
+    }
+    rep_swap = evaluate_gate(swap_b, swap_a, GateConfig(strict_tier0=True))
+    assert rep_swap.verdict == "REJECT"
+    assert rep_swap.exit_code == 1
+    assert 0.0 <= rep_swap.icc_diff_utility <= 1.0
+
+    # Two-way cluster bootstrap returns finite ordered interval
+    triples = [(f"u{i % 6}", f"inj{i % 4}", 1.0 if i % 3 == 0 else -0.5) for i in range(24)]
+    lo, hi = two_way_cluster_ci(triples, n_boot=200, seed=42)
+    assert math.isfinite(lo) and math.isfinite(hi) and lo <= hi

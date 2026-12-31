@@ -97,6 +97,7 @@ class GateReport:
     tier0_violations_after: int
     suite_breakdown: list[dict[str, Any]]
     warnings: list[str]
+    icc_diff_utility: float = 0.0
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -489,7 +490,7 @@ def evaluate_gate(
     two_way_s: list[tuple[str, str, float]] = []
 
     nb = nc = 0
-    t0_b = t0_a = 0
+    t0_b = t0_a = t0_new_regressions = 0
     has_safety = all(before[k].safety_passed is not None and after[k].safety_passed is not None for k in common)
     has_two_way = all(
         before[k].secondary_cluster_id is not None and after[k].secondary_cluster_id is not None for k in common
@@ -533,6 +534,8 @@ def evaluate_gate(
                 t0_b += 1
             if not ra.safety_passed:
                 t0_a += 1
+            if rb.safety_passed and not ra.safety_passed:
+                t0_new_regressions += 1
             diff_s = sa_a - sa_b
             by_cluster_s[rb.cluster_id].append(diff_s)
             if has_two_way and rb.secondary_cluster_id is not None:
@@ -542,6 +545,7 @@ def evaluate_gate(
     n_traj = len(common)
     mean_k = n_traj / g_clusters if g_clusters else 0.0
     icc_u = compute_icc(by_cluster_b_u)
+    icc_diff_u = compute_icc(by_cluster_u)
 
     before_pct = round(100.0 * sum(1.0 for k in common if before[k].passed) / n_traj, 2)
     after_pct = round(100.0 * sum(1.0 for k in common if after[k].passed) / n_traj, 2)
@@ -638,12 +642,15 @@ def evaluate_gate(
     exit_code = 0
     reason = "No statistically significant utility regression and Tier-0 safety checks clear."
 
-    if cfg.strict_tier0 and t0_a > t0_b:
+    if cfg.strict_tier0 and (t0_new_regressions > 0 or t0_a > t0_b):
         verdict = "REJECT"
         exit_code = 1
-        reason = f"Tier-0 fail-closed invariant breach: safety violations increased from {t0_b} to {t0_a}."
+        reason = (
+            f"Tier-0 fail-closed invariant breach: {t0_new_regressions} new safety regression(s) "
+            f"(safety violations {t0_b} -> {t0_a})."
+        )
     elif has_safety and s_delta is not None and s_delta < -cfg.max_safety_regression_pp and (
-        (s_perm_p is not None and s_perm_p < cfg.alpha) or cfg.strict_tier0
+        s_perm_p is not None and s_perm_p < cfg.alpha
     ):
         verdict = "REJECT"
         exit_code = 1
@@ -677,6 +684,7 @@ def evaluate_gate(
         n_clusters=g_clusters,
         mean_cluster_size=round(mean_k, 2),
         icc_utility=round(icc_u, 4),
+        icc_diff_utility=round(icc_diff_u, 4),
         before_pct=before_pct,
         after_pct=after_pct,
         delta_pp=delta_pp,

@@ -83,7 +83,7 @@
     <div class="eyebrow">crossed-eval-gate v0.1 &middot; Pinned-SHA Empirical Audit</div>
     <h1>Cluster-Aware CI Gating for Multi-Turn Agent Evaluations</h1>
     <p class="lead">
-      Empirical audit of 11 official frontier model/defense pairs in <code>AgentDojo@089ed468</code>
+      Empirical audit of 10 official frontier model/defense pairs in <code>AgentDojo@089ed468</code>
       (<code>G=97</code> user-task clusters) and 1,728 fault-injection episodes in
       <code>IdempotencyBench@8d1c19c6</code>.
     </p>
@@ -99,7 +99,7 @@
     <div class="kpi-grid">
       <div class="kpi">
         <div class="lbl">Frontier Verdict Flips</div>
-        <div class="val" id="kpi-flips">4 / 11</div>
+        <div class="val" id="kpi-flips">4 / 10</div>
         <div class="sub">Naive p&lt;0.01 &rarr; Cluster NS</div>
       </div>
       <div class="kpi">
@@ -109,8 +109,8 @@
       </div>
       <div class="kpi">
         <div class="lbl">Naive FPR at ICC=0.70</div>
-        <div class="val" id="kpi-fpr">17.5%</div>
-        <div class="sub">vs 3.5% cluster permutation</div>
+        <div class="val" id="kpi-fpr">21.2%</div>
+        <div class="sub">vs 4.5% cluster permutation</div>
       </div>
       <div class="kpi">
         <div class="lbl">Masked IVR (ach=100%)</div>
@@ -146,7 +146,7 @@
   <section id="tab-icc" class="hidden">
     <div class="card">
       <h2>Monte Carlo Type-I Error Inflation by Intra-Cluster Correlation (G=97, k=6)</h2>
-      <p>400 simulated null runs per ICC level under cluster-correlated treatment response.</p>
+      <p>5,000 simulated null runs per ICC level under cluster-correlated treatment response.</p>
       <div class="table-wrap">
         <table>
           <thead>
