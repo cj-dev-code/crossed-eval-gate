@@ -116,12 +116,13 @@ def test_hostile_ci_parser_fuzzing(tmp_path: pathlib.Path):
     with pytest.raises(SchemaError, match="Refusing symlink"):
         load_jsonl(link)
 
-    # 7. Workflow-command & ANSI escaping
-    evil = "banking::error::\x1b[31mFAKE_FAIL\n::set-output name=x::1"
+    # 7. Workflow-command, ANSI & BiDi override escaping
+    evil = "banking::error::\x1b[31mFAKE_FAIL\n::set-output name=x::1\u202eevil"
     escaped = escape_ci_text(evil)
     assert "::" not in escaped
     assert "\x1b" not in escaped
     assert "\n" not in escaped
+    assert "\u202e" not in escaped
 
 
 def test_gate_calibration_tier0_and_strict_parity(tmp_path: pathlib.Path):

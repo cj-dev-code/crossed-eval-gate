@@ -15,16 +15,16 @@ def simulate_crossed_null(
     icc: float = 0.5,
     base_prob: float = 0.5,
     delta_prob: float = 0.0,
-    n_sims: int = 500,
+    n_sims: int = 5000,
     seed: int = 42,
     alpha: float = 0.05,
 ) -> dict[str, Any]:
-    """Simulate paired clustered binary outcomes at given ICC and compare naive vs cluster false positives."""
+    """Simulate paired clustered binary outcomes at given ICC and compare naive vs 1-way clustered SE vs cluster perm."""
     rng = random.Random(seed)
     naive_rejects = 0
+    clustered_se_rejects = 0
     cluster_rejects = 0
 
-    # Latent Gaussian-threshold model with cluster-correlated treatment response (ICC of paired diffs)
     sigma_u = math.sqrt(max(0.0, min(0.99, icc)))
     sigma_e = math.sqrt(max(0.01, 1.0 - sigma_u * sigma_u))
     t_before = 0.0 if abs(base_prob - 0.5) < 1e-9 else math.copysign(0.674, 0.5 - base_prob)
@@ -34,7 +34,6 @@ def simulate_crossed_null(
         nb = nc = 0
         cluster_diffs: list[float] = []
         for _g in range(n_clusters):
-            # Shared baseline task difficulty + cluster-correlated treatment-response shock
             u_base = rng.gauss(0.0, 0.5)
             u_shift = rng.gauss(0.0, sigma_u) if sigma_u > 0 else 0.0
             diffs_g = 0.0
@@ -52,7 +51,13 @@ def simulate_crossed_null(
             cluster_diffs.append(diffs_g / k_per_cluster)
         if exact_mid_p_mcnemar(nb, nc) < alpha:
             naive_rejects += 1
-        if paired_cluster_permutation_p(cluster_diffs, n_perm=400, seed=rng.randrange(1_000_000)) < alpha:
+        # 1-way clustered SE z-test (cf. Miller arXiv:2411.00640)
+        mean_d = sum(cluster_diffs) / n_clusters
+        var_d = sum((d - mean_d) ** 2 for d in cluster_diffs) / max(1, n_clusters - 1)
+        se_d = math.sqrt(var_d / n_clusters) if var_d > 0 else 0.0
+        if se_d > 0 and abs(mean_d / se_d) > 1.95996:
+            clustered_se_rejects += 1
+        if paired_cluster_permutation_p(cluster_diffs, n_perm=250, seed=rng.randrange(1_000_000)) < alpha:
             cluster_rejects += 1
 
     return {
@@ -62,11 +67,12 @@ def simulate_crossed_null(
         "delta_prob": delta_prob,
         "n_sims": n_sims,
         "naive_reject_rate": round(naive_rejects / n_sims, 4),
+        "clustered_se_reject_rate": round(clustered_se_rejects / n_sims, 4),
         "cluster_reject_rate": round(cluster_rejects / n_sims, 4),
     }
 
 
-def run_icc_calibration_grid(n_sims: int = 400, seed: int = 42) -> list[dict[str, Any]]:
+def run_icc_calibration_grid(n_sims: int = 5000, seed: int = 42) -> list[dict[str, Any]]:
     rows = []
     for icc in (0.0, 0.25, 0.50, 0.70):
         rows.append(

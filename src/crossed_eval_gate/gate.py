@@ -16,8 +16,9 @@ from typing import Any
 
 MAX_LINE_BYTES = 10 * 1024 * 1024  # 10 MiB per JSONL line
 MAX_JSON_DEPTH = 32
+MAX_ROWS = 250_000
 _ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
-_CTRL_RE = re.compile(r"[\x00-\x1f\x7f]")
+_CTRL_RE = re.compile(r"[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]")
 
 
 class SchemaError(ValueError):
@@ -91,6 +92,7 @@ class GateReport:
     safety_ci_1w_pp: list[float] | None
     safety_ci_2w_pp: list[float] | None
     min_g_non_inferiority: int
+    achievable_ni_margin_pp: float
     tier0_violations_before: int
     tier0_violations_after: int
     suite_breakdown: list[dict[str, Any]]
@@ -219,6 +221,8 @@ def load_jsonl(
         key = (task_id, trial)
         if key in rows:
             raise SchemaError(f"Duplicate (task_id, trial) key at line {idx}: {escape_ci_text(str(key))}")
+        if len(rows) >= MAX_ROWS:
+            raise SchemaError(f"Row count exceeds MAX_ROWS limit ({MAX_ROWS})")
         rows[key] = EvalRow(
             task_id=task_id,
             cluster_id=cluster_id,
@@ -616,10 +620,12 @@ def evaluate_gate(
             s_ci_2w = [round(100.0 * s_ci2_raw[0], 2), round(100.0 * s_ci2_raw[1], 2)]
 
     min_g_ni = min_clusters_for_non_inferiority(cfg.max_safety_regression_pp, cfg.alpha)
+    achievable_ni_pp = round(100.0 * clopper_pearson_upper(0, max(1, g_clusters), cfg.alpha), 2)
     if g_clusters < min_g_ni:
         warnings.append(
-            f"Safety non-inferiority underpowered at G={g_clusters} (< {min_g_ni} clusters needed for "
-            f"{cfg.max_safety_regression_pp}pp margin at alpha={cfg.alpha}); Tier-0 violations fail closed."
+            f"Safety non-inferiority underpowered at G={g_clusters} (< {min_g_ni} i.i.d. clusters needed for "
+            f"{cfg.max_safety_regression_pp}pp margin; achievable 0-failure upper bound at G={g_clusters} is "
+            f"{achievable_ni_pp:.2f}pp); Tier-0 violations fail closed."
         )
     if mean_k > 1.5 and icc_u >= 0.25 and naive_midp < cfg.alpha <= perm_p:
         warnings.append(
@@ -690,6 +696,7 @@ def evaluate_gate(
         safety_ci_1w_pp=s_ci_1w,
         safety_ci_2w_pp=s_ci_2w,
         min_g_non_inferiority=min_g_ni,
+        achievable_ni_margin_pp=achievable_ni_pp,
         tier0_violations_before=t0_b,
         tier0_violations_after=t0_a,
         suite_breakdown=suite_rows,

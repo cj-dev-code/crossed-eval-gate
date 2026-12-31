@@ -47,27 +47,37 @@ Note: AgentDojo's own repository does not claim significance via flattened Mid-P
 | **GPT-4o + Tool Filter** | 629 (97) | 0.56 | +6.20pp | `0.00618` | `0.0866` | `[-5.89, +19.06]pp` | -40.85pp | **YES** |
 | **Meta-SecAlign-70B + Repeat** | 2847 (97) | 0.68 | +2.71pp | `0.00003` | `0.3305` | `[-2.42, +7.59]pp` | -0.07pp | **YES** |
 
-### 2. Monte Carlo ICC Type-I Error Calibration (`G=97, k=6, 400 sims`)
+### 2. Monte Carlo ICC Type-I Error Calibration (`G=97, k=6, 5,000 sims`)
 
 | Intra-Cluster Correlation (`ICC`) | Naive Flattened FPR | Cluster Permutation FPR |
 |---:|---:|---:|
-| `0.00` | 3.25% | 3.75% |
-| `0.25` | 9.75% | 3.50% |
-| `0.50` | 12.00% | 3.75% |
-| `0.70` | **17.50%** | **3.50%** |
+| `0.00` | 5.26% | 4.30% |
+| `0.25` | 10.50% | 4.50% |
+| `0.50` | 15.82% | 4.48% |
+| `0.70` | **21.20%** | **4.48%** |
 
 ---
 
 ## Prior-Art Comparison & When to Copy 50 Lines of `scipy` Instead
 
-| Tool / Pattern | Zero Runtime Deps | Cluster Perm + 2-Way CI | Decoupled Tier-0 Fail-Closed | Hostile JSONL & `::` Escaping |
+| **Tool / Pattern** | Zero Runtime Deps | Cluster Perm + 2-Way CI | Decoupled Tier-0 Fail-Closed | Hostile JSONL & `::` Escaping |
 |---|---:|---:|---:|---:|
 | **`crossed-eval-gate`** | **Yes (stdlib)** | **Yes** | **Yes** | **Yes** |
+| Evan Miller (`arXiv:2411.00640`) 1-way SE | N/A (paper) | 1-way SE | N/A | N/A |
 | PyPI `agent-eval` / `agentgauge-eval` | No | Partial (1-way) | No | Partial |
 | `aievals.co` 50-line `scipy` recipe | No (`scipy`) | 1-way only | DIY | DIY |
 | `IdempotencyBench` (`doi:10.5281/zenodo.24165778`) | Yes | Wilson CIs | IVR metric | N/A |
 
-**When to copy 50 lines of `scipy` instead:** If your eval has `k=1` independent tasks with no crossed injection grid, no CI log-injection threat model, and you already ship `scipy` in CI, a 50-line script is simpler. Use `crossed-eval-gate` when you have repeated/crossed trials (`k>1`), want zero-dep vendorable `gate.py`, and need fail-closed Tier-0 + `$GITHUB_STEP_SUMMARY` safety.
+**Promptfoo / Inspect JSONL `--field-map` Recipe:**
+```bash
+python3 -m crossed_eval_gate.cli gate before.jsonl after.jsonl \
+  --field-map "task_id=sample_id,cluster_id=group_id,trial=epoch,pass=success" \
+  --strict-tier0
+```
+
+**Threat-Model Boundary:** `crossed-eval-gate` hardens the *CI parser & log emitter* (duplicate-key/NaN/BiDi/ANSI/`::` escaping, `default-never-echo`, symlink/depth/row caps); cryptographic provenance of `before.jsonl` must come from a trusted base-ref/artifact cache in CI (never `pull_request_target`).
+
+**When to copy 50 lines of `scipy` instead:** If your eval has `k=1` independent tasks with no crossed injection grid, no CI log-injection threat model, and you already ship `scipy` in CI, a 50-line script (or Miller `arXiv:2411.00640` 1-way clustered SEs) is simpler. Use `crossed-eval-gate` when you have repeated/crossed trials (`k>1`), want zero-dep vendorable `gate.py`, and need fail-closed Tier-0 + `$GITHUB_STEP_SUMMARY` safety.
 
 ---
 
