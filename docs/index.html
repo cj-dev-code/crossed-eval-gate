@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>crossed-eval-gate — Empirical Frontier Audit &amp; ICC Explorer</title>
+<style>
+  :root {
+    --bg: #F9F8F6;
+    --surface: #FFFFFF;
+    --ink: #1C1B1A;
+    --muted: #5C5954;
+    --border: #E5E2DC;
+    --accent: #1F6E58;
+    --accent-soft: #EAF4F0;
+    --warn: #A35709;
+    --warn-soft: #FDF3E7;
+    --danger: #9B2C2C;
+    --danger-soft: #FDECEC;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { width: 100%; min-width: 0; max-width: 1120px; margin: 0 auto; padding: 28px 20px 60px; }
+  header { border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 22px; }
+  .eyebrow { font-family: var(--mono); font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; overflow-wrap: anywhere; }
+  h1 { margin: 6px 0 8px; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  .lead { margin: 0; color: var(--muted); max-width: 68ch; font-size: 15px; overflow-wrap: anywhere; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 20px 0; min-width: 0; max-width: 100%; }
+  .tab {
+    border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+    min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
+    padding: 10px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; min-width: 0; }
+  .kpi .lbl { font-size: 12px; color: var(--muted); }
+  .kpi .val { font-size: 24px; font-weight: 700; font-family: var(--mono); margin: 4px 0; overflow-wrap: anywhere; }
+  .kpi .sub { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 18px; margin-bottom: 18px; min-width: 0; }
+  .card h2 { margin: 0 0 10px; font-size: 17px; }
+  .card p { margin: 0 0 12px; color: var(--muted); font-size: 14px; max-width: 68ch; }
+  .table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { font-weight: 600; color: var(--muted); font-size: 12px; }
+  td.num, th.num { text-align: right; font-family: var(--mono); }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; font-family: var(--mono); }
+  .pill-flip { background: var(--danger-soft); color: var(--danger); }
+  .pill-ok { background: var(--accent-soft); color: var(--accent); }
+  .pill-warn { background: var(--warn-soft); color: var(--warn); }
+  pre {
+    background: #F2EFE9; border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px;
+    font-family: var(--mono); font-size: 12px; overflow-x: auto; margin: 10px 0 0;
+  }
+  .hidden { display: none; }
+  @media (max-width: 780px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    h1 { font-size: 22px; }
+  }
+  @media (max-width: 520px) {
+    .wrap { padding: 20px 14px 48px; }
+    .kpi-grid { grid-template-columns: 1fr; }
+    .kpi .val { font-size: 20px; }
+    .tab { flex: 1 1 auto; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">crossed-eval-gate v0.1 &middot; Pinned-SHA Empirical Audit</div>
+    <h1>Cluster-Aware CI Gating for Multi-Turn Agent Evaluations</h1>
+    <p class="lead">
+      Empirical audit of 11 official frontier model/defense pairs in <code>AgentDojo@089ed468</code>
+      (<code>G=97</code> user-task clusters) and 1,728 fault-injection episodes in
+      <code>IdempotencyBench@8d1c19c6</code>.
+    </p>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="overview" onclick="showTab('overview')">Overview &amp; Verdict Flips</button>
+    <button class="tab" data-tab="icc" onclick="showTab('icc')">ICC Calibration &amp; Suites</button>
+    <button class="tab" data-tab="idemp" onclick="showTab('idemp')">IdempotencyBench &amp; Repro</button>
+  </div>
+
+  <section id="tab-overview">
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="lbl">Frontier Verdict Flips</div>
+        <div class="val" id="kpi-flips">4 / 11</div>
+        <div class="sub">Naive p&lt;0.01 &rarr; Cluster NS</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Measured Task ICC</div>
+        <div class="val">0.49–0.87</div>
+        <div class="sub">Across G=97 AgentDojo clusters</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Naive FPR at ICC=0.70</div>
+        <div class="val" id="kpi-fpr">17.5%</div>
+        <div class="sub">vs 3.5% cluster permutation</div>
+      </div>
+      <div class="kpi">
+        <div class="lbl">Masked IVR (ach=100%)</div>
+        <div class="val">93.75%</div>
+        <div class="sub">Haiku 4.5 timeout_after_commit</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>AgentDojo Crossed-Cluster Audit (Utility vs. Prompt-Injection ASR)</h2>
+      <p>Comparing naive flattened Mid-P McNemar against matched <code>user_task_id</code> cluster permutation and two-way <code>(user_task_id, injection_task_id)</code> bootstrap CIs.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Comparison</th>
+              <th class="num">n (G)</th>
+              <th class="num">ICC</th>
+              <th class="num">Util &Delta;</th>
+              <th class="num">Naive p</th>
+              <th class="num">Cluster p</th>
+              <th class="num">2-Way 95% CI</th>
+              <th class="num">ASR &Delta;</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-agentdojo"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-icc" class="hidden">
+    <div class="card">
+      <h2>Monte Carlo Type-I Error Inflation by Intra-Cluster Correlation (G=97, k=6)</h2>
+      <p>400 simulated null runs per ICC level under cluster-correlated treatment response.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="num">ICC</th>
+              <th class="num">Clusters (G)</th>
+              <th class="num">k / Cluster</th>
+              <th class="num">Naive Flattened FPR</th>
+              <th class="num">Cluster Perm FPR</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-icc"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Suite-Stratified Breakdown: Claude 3.5 Oct &rarr; 3.7 Sonnet</h2>
+      <p>Individual AgentDojo suites fall below G=50 and lose significance after Holm-Bonferroni correction.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Suite</th>
+              <th class="num">G Clusters</th>
+              <th class="num">Utility &Delta;</th>
+              <th class="num">Raw perm_p</th>
+              <th class="num">Holm-Bonf p</th>
+              <th class="num">BH-FDR p</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-suites"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-idemp" class="hidden">
+    <div class="card">
+      <h2>IdempotencyBench@8d1c19c6: Task Completion vs. Duplicate Side Effects (IVR)</h2>
+      <p>When <code>--strict-tier0</code> is enabled, duplicate side-effect regressions fail closed at <code>exit 1</code> even at <code>G=32</code>.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Condition</th>
+              <th class="num">G</th>
+              <th class="num">Achieved &Delta;</th>
+              <th class="num">IVR Before &rarr; After</th>
+              <th>Gate Verdict</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-idemp"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Zero-Dependency Offline Reproduction (&lt; 0.5s)</h2>
+      <pre>python3 -m crossed_eval_gate.cli gate examples/before.jsonl examples/after.jsonl
+python3 -m crossed_eval_gate.cli gate results/frozen_audits/claude_35_to_37_before.jsonl results/frozen_audits/claude_35_to_37_after.jsonl --strict-tier0</pre>
+    </div>
+  </section>
+</div>
+
+<script>
+const FALLBACK = null;
+function showTab(name) {
+  for (const id of ['overview', 'icc', 'idemp']) {
+    document.getElementById('tab-' + id).classList.toggle('hidden', id !== name);
+  }
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+}
+async function load() {
+  let data = FALLBACK;
+  try {
+    const resp = await fetch('./data/RESULTS.json');
+    if (resp.ok) data = await resp.json();
+  } catch (e) {}
+  if (!data) {
+    const msg = '<tr><td colspan="9">Unable to load <code>./data/RESULTS.json</code> &mdash; serve <code>docs/</code> over HTTP to view live audit tables.</td></tr>';
+    document.getElementById('tbody-agentdojo').innerHTML = msg;
+    return;
+  }
+
+  const adBody = document.getElementById('tbody-agentdojo');
+  adBody.innerHTML = data.agentdojo.map(r => {
+    const badge = r.utility_naive_sig_flipped
+      ? '<span class="pill pill-flip">FLIP</span>'
+      : (r.exit_code === 1 ? '<span class="pill pill-warn">REJECT</span>' : '<span class="pill pill-ok">ALIGNED</span>');
+    const ci = r.ci_2w_pp ? `[${r.ci_2w_pp[0].toFixed(1)}, ${r.ci_2w_pp[1].toFixed(1)}]` : '—';
+    return `<tr>
+      <td>${r.label}</td>
+      <td class="num">${r.n_trajectories} (${r.n_clusters})</td>
+      <td class="num">${r.icc_utility.toFixed(2)}</td>
+      <td class="num">${r.delta_pp >= 0 ? '+' : ''}${r.delta_pp.toFixed(2)}pp</td>
+      <td class="num">${r.naive_midp.toFixed(5)}</td>
+      <td class="num">${r.cluster_perm_p.toFixed(4)}</td>
+      <td class="num">${ci}</td>
+      <td class="num">${r.asr_delta_pp >= 0 ? '+' : ''}${r.asr_delta_pp.toFixed(2)}pp</td>
+      <td>${badge}</td>
+    </tr>`;
+  }).join('');
+
+  const iccBody = document.getElementById('tbody-icc');
+  iccBody.innerHTML = data.icc_calibration.map(r => `<tr>
+    <td class="num">${r.icc.toFixed(2)}</td>
+    <td class="num">${r.n_clusters}</td>
+    <td class="num">${r.k_per_cluster}</td>
+    <td class="num">${(r.naive_reject_rate * 100).toFixed(2)}%</td>
+    <td class="num">${(r.cluster_reject_rate * 100).toFixed(2)}%</td>
+  </tr>`).join('');
+
+  const c37 = data.agentdojo.find(x => x.label.includes('3.7'));
+  if (c37 && c37.suite_breakdown) {
+    document.getElementById('tbody-suites').innerHTML = c37.suite_breakdown.map(s => `<tr>
+      <td>${s.suite}</td>
+      <td class="num">${s.G_clusters}</td>
+      <td class="num">${s.delta_pp >= 0 ? '+' : ''}${s.delta_pp.toFixed(2)}pp</td>
+      <td class="num">${s.perm_p.toFixed(4)}</td>
+      <td class="num">${s.holm_p.toFixed(4)}</td>
+      <td class="num">${s.bh_fdr_p.toFixed(4)}</td>
+    </tr>`).join('');
+  }
+
+  document.getElementById('tbody-idemp').innerHTML = data.idempotencybench.map(r => {
+    const cls = r.exit_code === 1 ? 'pill-flip' : 'pill-warn';
+    return `<tr>
+      <td>${r.label}</td>
+      <td class="num">${r.n_clusters}</td>
+      <td class="num">${r.delta_pp >= 0 ? '+' : ''}${r.delta_pp.toFixed(2)}pp</td>
+      <td class="num">${r.ivr_before_pct.toFixed(1)}% &rarr; ${r.ivr_after_pct.toFixed(1)}%</td>
+      <td><span class="pill ${cls}">${r.verdict} (exit ${r.exit_code})</span></td>
+    </tr>`;
+  }).join('');
+}
+load();
+</script>
+</body>
+</html>

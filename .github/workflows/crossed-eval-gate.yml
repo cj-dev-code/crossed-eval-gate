@@ -1,0 +1,43 @@
+name: Crossed Eval Gate (Two-Tier Fork-Safe)
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  eval-gate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout PR code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Python
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: "3.12"
+
+      - name: Run Tier-0 Fail-Closed + Cluster Utility Gate (Non-Blocking Inconclusive on PR)
+        run: |
+          python3 -m pip install --no-deps -e .
+          set +e
+          crossed-eval-gate gate \
+            examples/before.jsonl \
+            examples/after.jsonl \
+            --strict-tier0 \
+            --inconclusive-policy warn \
+            --summary-out "$GITHUB_STEP_SUMMARY"
+          rc=$?
+          set -e
+          if [ "$rc" -eq 1 ]; then
+            echo "::error::Crossed Eval Gate detected a statistically significant or Tier-0 regression."
+            exit 1
+          elif [ "$rc" -eq 2 ]; then
+            echo "::warning::Crossed Eval Gate returned HOLD_INCONCLUSIVE (non-blocking on PR; see step summary for MDE)."
+            exit 0
+          fi
+          exit 0
