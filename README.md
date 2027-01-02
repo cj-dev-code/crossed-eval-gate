@@ -83,7 +83,7 @@ python3 -m crossed_eval_gate.cli gate before.jsonl after.jsonl \
 
 ## Verification
 
-Run the full `pytest` suite (golden-vector parity vs `scipy.stats`, Monte Carlo ICC inflation, hostile JSONL/UTF-8/depth-64/symlink/`::error::` fuzzing, and Tier-0 calibration):
+Run the full `pytest` suite (golden-vector parity vs `scipy.stats`, Monte Carlo ICC inflation, hostile JSONL/UTF-8/depth-64/symlink/`::error::` fuzzing, and Tier-0 calibration).
 
 ```bash
 pytest -v

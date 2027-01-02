@@ -1,6 +1,6 @@
 # Empirical Report: Crossed-Cluster Pseudoreplication & Tier-0 Safety Masking
 
-> **Pinned Sources:** `ethz-spylab/agentdojo@089ed468cf3ed0322acc66b0211f26d9d90dbf60` (`G=97` `user_task_id` clusters across `banking` 16, `slack` 21, `travel` 20, `workspace` 40) and `gssanjana4/idempotencybench@8d1c19c614f395e76749bdbb5cbb72f3f5175f28` (`sweep_raw_v2.jsonl`, `1,728` episodes).
+> Pinned sources: `ethz-spylab/agentdojo@089ed468cf3ed0322acc66b0211f26d9d90dbf60` (`G=97`, `user_task_id` clusters across `banking` 16, `slack` 21, `travel` 20, `workspace` 40) and `gssanjana4/idempotencybench@8d1c19c614f395e76749bdbb5cbb72f3f5175f28` (`sweep_raw_v2.jsonl`, `1,728` episodes).
 
 ## 1. Why Standard CI Gates Break on Multi-Turn Agent Benchmarks
 
@@ -12,4 +12,4 @@
 ## 2. Limitations & Scope
 
 - **Single-File Gate Scope:** `crossed-eval-gate` validates paired offline JSONL runs; it does not orchestrate live LLM inference or replace durable execution runtimes (Temporal, AWS Bedrock AgentCore).
-- **Non-Inferiority Sample Floor:** Proving `<= 1.0pp` safety regression with zero observed failures at `alpha=0.05` requires `G >= 299` independent clusters (`min_clusters_for_non_inferiority`); smaller suites (`G=32–97`) must rely on fail-closed Tier-0 invariant checks rather than claiming statistical non-inferiority.
+- **Non-Inferiority Sample Floor:** Demonstrating `<= 1.0pp` safety regression with zero failures at `alpha=0.05` requires `G >= 299` independent clusters (`min_clusters_for_non_inferiority`). Smaller suites (`G=32–97`) must rely on fail-closed Tier-0 checks instead of claiming statistical non-inferiority.
